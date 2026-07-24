@@ -10,6 +10,37 @@ NEIGHBOR_SAVE_DEST_TMPL = "/tmp/neighbor_%s.j2"
 BGP_SAVE_DEST_TMPL = "/tmp/bgp_%s.j2"
 
 
+def get_asic_namespace(duthost, asic_index):
+    """Return the Linux namespace name for the given ASIC index.
+
+    Returns ``None`` (the default namespace) for single-ASIC DUTs or when
+    ``asic_index`` is ``DEFAULT_ASIC_ID``.
+    """
+    return duthost.get_namespace_from_asic_id(asic_index)
+
+
+def get_asic_config_facts(duthost, asic_index):
+    """Return ``ansible_facts`` from a namespace-scoped ``config_facts`` call."""
+    namespace = get_asic_namespace(duthost, asic_index)
+    return duthost.config_facts(
+        host=duthost.hostname, source="running", namespace=namespace
+    )["ansible_facts"]
+
+
+def map_bgp_neighbor_to_interfaces(neighbor_name, dev_nbrs):
+    """Map a BGP neighbor device name to local DUT member interfaces.
+
+    ``dev_nbrs`` is the ASIC-scoped ``DEVICE_NEIGHBOR`` table from
+    :func:`get_asic_config_facts`. Keys are physical ports (Ethernet*).
+    LAG members appear as their own entries, so no PortChannel lookup is needed.
+    """
+    interfaces = {}
+    for ifname, nbr_info in dev_nbrs.items():
+        if nbr_info.get('name') == neighbor_name:
+            interfaces[ifname] = nbr_info
+    return interfaces
+
+
 def _write_variable_from_j2_to_configdb(duthost, template_file, **kwargs):
     save_dest_path = kwargs.pop("save_dest_path", "/tmp/temp.j2")
     keep_dest_file = kwargs.pop("keep_dest_file", True)
