@@ -43,7 +43,7 @@ jobs:
         run: |
           set -ex
 
-          branches="master 202412 202506 202511_azd 202601 202603 202606 202607"
+          branches="master 202412 202506 202511_azd 202601 202603 202606 202607 202612"
           conflicts_file="$GITHUB_WORKSPACE/conflicts.jsonl"
           rm -f "$conflicts_file"
           pushd sonic-mgmt.msft
@@ -79,6 +79,9 @@ jobs:
               branch_head=202605
             fi
 
+            if [[ $branch_head == "202612" ]]; then
+              branch_head=202611
+            fi
             git ls-remote origin refs/heads/$branch_base || continue
             git ls-remote head refs/heads/$branch_head || continue
 
