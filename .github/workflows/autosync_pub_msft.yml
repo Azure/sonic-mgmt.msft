@@ -43,7 +43,7 @@ jobs:
         run: |
           set -ex
 
-          branches="master 202412 202506 202511_azd 202601 202603 202606 202607 202612"
+          branches="master 202412 202506 202511_azd 202601 202603 202606 202607 202612 202609"
           conflicts_file="$GITHUB_WORKSPACE/conflicts.jsonl"
           rm -f "$conflicts_file"
           pushd sonic-mgmt.msft
@@ -53,6 +53,8 @@ jobs:
           for branch in $branches; do
             branch_base=$branch
             branch_head=$branch
+            remote=head
+            upstream_repo="sonic-net/sonic-mgmt"
 
             if [[ $branch_head == "202412" ]]; then
               branch_head=202411
@@ -82,10 +84,15 @@ jobs:
             if [[ $branch_head == "202612" ]]; then
               branch_head=202611
             fi
+            if [[ $branch_base == "202609" ]]; then
+              branch_head=202608
+              remote=origin
+              upstream_repo="Azure/sonic-mgmt.msft"
+            fi
             git ls-remote origin refs/heads/$branch_base || continue
-            git ls-remote head refs/heads/$branch_head || continue
+            git ls-remote $remote refs/heads/$branch_head || continue
 
-            head_commit=$(git log -n 1 --format=%H head/$branch_head)
+            head_commit=$(git log -n 1 --format=%H $remote/$branch_head)
             git log --format=%H origin/$branch_base | grep $head_commit && continue
 
             git checkout -b foo origin/$branch_base || true
@@ -100,7 +107,7 @@ jobs:
 
             prehead=$(git log -n 1 --pretty=format:'%H')
             pull_rc=0
-            git pull head $branch_head --no-commit || pull_rc=$?
+            git pull $remote $branch_head --no-commit || pull_rc=$?
             # git merge --allow-unrelated-histories --no-edit head/branch_head
             git status
 
@@ -118,7 +125,7 @@ jobs:
                 --arg repo "Azure/sonic-mgmt.msft" \
                 --arg branch "$branch_base" \
                 --arg commit "$head_commit" \
-                --arg upstream_repo "sonic-net/sonic-mgmt" \
+                --arg upstream_repo "$upstream_repo" \
                 --arg upstream_branch "$branch_head" \
                 '{repo: $repo, branch: $branch, commit: $commit, upstream_repo: $upstream_repo, upstream_branch: $upstream_branch}' >> "$conflicts_file"
               git merge --abort
