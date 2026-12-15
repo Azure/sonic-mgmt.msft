@@ -274,7 +274,7 @@ def disable_swss_syslog_rate_limit(duthost, asichost):
     rate_limit_syntaxes = [
         (r'SysSock\.RateLimit\.Interval="([0-9]+)"',
          r'SysSock\.RateLimit\.Interval=\"{}\"', r'SysSock.RateLimit.Interval=\"{}\"'),
-        (r'^\$SystemLogRateLimitInterval ([0-9]+)',
+        (r'^\$SystemLogRateLimitInterval ([0-9]+)$',
          r'^\$SystemLogRateLimitInterval {}$', r'$SystemLogRateLimitInterval {}'),
     ]
 
@@ -288,7 +288,8 @@ def disable_swss_syslog_rate_limit(duthost, asichost):
         if interval_match:
             break
     if result.get("rc") == 0 and interval_match is None:
-        # Pretest disables the legacy syntax by commenting out this directive.
+        # Pretest on legacy branches disables rate limiting by commenting out
+        # this directive.
         disabled_legacy_match = re.search(
             r'^#\$SystemLogRateLimitInterval ([0-9]+)$',
             result.get("stdout", ""),
