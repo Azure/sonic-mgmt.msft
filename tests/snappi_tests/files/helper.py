@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 def skip_warm_reboot(duthost, reboot_type):
     """
-    Skip warm/fast reboot tests for TD2 asics and Cisco devices
+    Skip unsupported warm/fast reboot tests
 
     Args:
         duthost (pytest fixture): device under test
@@ -36,6 +36,7 @@ def skip_warm_reboot(duthost, reboot_type):
     """
     SKIP_LIST = ["td2", "jr2", "j2c+"]
     asic_type = duthost.get_asic_name()
+    target = "{} switches".format(duthost.facts['asic_type'])
     reboot_case_supported = True
     if (reboot_type == "fast") and asic_type in ["jr2", "j2c+"]:
         reboot_case_supported = False
@@ -43,10 +44,13 @@ def skip_warm_reboot(duthost, reboot_type):
         reboot_case_supported = False
     elif (reboot_type == "warm" or reboot_type == "fast") and is_nokia_device(duthost):
         reboot_case_supported = False
+    elif reboot_type in ("warm", "fast") and duthost.facts["hwsku"] == "M2-W6940-64X1-FR4":
+        reboot_case_supported = False
+        target = "hwsku {}".format(duthost.facts["hwsku"])
     elif is_broadcom_device(duthost) and asic_type in SKIP_LIST and "warm" in reboot_type:
         reboot_case_supported = False
-    msg = "Reboot type {} is {} supported on {} switches".format(
-            reboot_type, "" if reboot_case_supported else "not", duthost.facts['asic_type'])
+    msg = "Reboot type {} is {} supported on {}".format(
+            reboot_type, "" if reboot_case_supported else "not", target)
     logger.info(msg)
     pytest_require(reboot_case_supported, msg)
 
