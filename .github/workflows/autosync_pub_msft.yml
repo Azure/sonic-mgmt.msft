@@ -114,7 +114,11 @@ jobs:
             if [[ $branch_base == "master" ]] &&
               git rev-parse --verify MERGE_HEAD >/dev/null 2>&1; then
               echo "======Keeping Azure workflow files unchanged for master...======"
-              git restore --source="$prehead" --staged --worktree -- .github/workflows
+              if git restore --source="$prehead" --staged --worktree -- .github/workflows; then
+                pull_rc=0
+              else
+                pull_rc=$?
+              fi
             fi
 
             unmerged_paths=$(git diff --name-only --diff-filter=U)
@@ -130,10 +134,6 @@ jobs:
                 '{repo: $repo, branch: $branch, commit: $commit, upstream_repo: $upstream_repo, upstream_branch: $upstream_branch}' >> "$conflicts_file"
               git merge --abort
               continue
-            fi
-            if [[ $branch_base == "master" ]] &&
-              git rev-parse --verify MERGE_HEAD >/dev/null 2>&1; then
-              pull_rc=0
             fi
             if [[ $pull_rc -ne 0 ]]; then
               exit "$pull_rc"
